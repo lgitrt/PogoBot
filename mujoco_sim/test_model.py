@@ -4,7 +4,7 @@ from dataclasses import replace
 import mujoco
 import numpy as np
 
-from view_start import load_start
+from view_start import advance_simulation, load_start
 from robot_parameters import RobotParameters
 
 
@@ -49,9 +49,46 @@ class StartingPoseTest(unittest.TestCase):
             ({"upper_leg_length": 0}, "upper_leg_length"),
             ({"body_mass": float("nan")}, "body_mass"),
             ({"knee_range": (0.0, 1.0)}, "starting pose"),
+            ({"knee_rotor_inertia": -1e-5}, "knee_rotor_inertia"),
+            ({"knee_gear_ratio": 0.0}, "knee_gear_ratio"),
+            ({"wheel_frictionloss": -0.1}, "wheel_frictionloss"),
         ):
             with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, message):
                 load_start(replace(params, **changes))
+
+    def test_passive_fall_has_ground_contacts_and_no_motor_torque(self):
+        model, data = load_start()
+        initial_height = float(data.qpos[2])
+        initial_knee = float(data.joint("left_knee").qpos[0])
+        accumulated = 0.0
+        for _ in range(100):
+            accumulated = advance_simulation(model, data, accumulated, 0.02, paused=False)
+        self.assertAlmostEqual(data.time, 2.0, delta=model.opt.timestep * 2)
+        self.assertLess(float(data.qpos[2]), initial_height - 0.1)
+        self.assertGreater(abs(float(data.joint("left_knee").qpos[0]) - initial_knee), 0.1)
+        np.testing.assert_array_equal(data.ctrl, 0)
+        np.testing.assert_array_equal(data.actuator_force, 0)
+        self.assertTrue(np.all(np.isfinite(data.qpos)))
+        self.assertGreater(data.ncon, 0)
+        ground_id = model.geom("ground").id
+        contacts = [(c.geom1, c.geom2) for c in data.contact]
+        self.assertTrue(all(ground_id in pair for pair in contacts))
+        self.assertTrue(any(model.geom("left_knee_motor").id in pair
+                            or model.geom("right_knee_motor").id in pair for pair in contacts))
+
+    def test_pause_and_per_joint_reflected_inertia(self):
+        params = replace(RobotParameters(), knee_rotor_inertia=0.0001, knee_gear_ratio=5,
+                         knee_frictionloss=0.03)
+        model, data = load_start(params)
+        for side in ("left", "right"):
+            joint = model.joint(f"{side}_knee")
+            dof = joint.dofadr[0]
+            self.assertAlmostEqual(model.dof_armature[dof], 0.0001 * 5**2)
+            self.assertAlmostEqual(model.dof_frictionloss[dof], 0.03)
+        initial_qpos = data.qpos.copy()
+        self.assertEqual(advance_simulation(model, data, 0.0, 0.05, paused=True), 0.0)
+        self.assertEqual(data.time, 0.0)
+        np.testing.assert_array_equal(data.qpos, initial_qpos)
 
 
 if __name__ == "__main__":

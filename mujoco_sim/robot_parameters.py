@@ -33,10 +33,26 @@ class RobotParameters:
     knee_motor_mass: float = 0.191
     wheel_motor_mass: float = 0.36
 
+    # Motor-side rotor inertia [kg m^2] and built-in reduction ratio.
+    # RobStride values are estimates, not published measurements; L-7015 value is from its datasheet.
+    hip_roll_rotor_inertia: float = 2.6641057505e-5   # EduLite
+    hip_roll_gear_ratio: float = 9.0
+    hip_pitch_rotor_inertia: float = 2.6641057505e-5  # EduLite
+    hip_pitch_gear_ratio: float = 9.0
+    knee_rotor_inertia: float = 1.7957593185e-5       # RS05
+    knee_gear_ratio: float = 7.75
+    wheel_rotor_inertia: float = 9.33e-5             # L-7015, direct drive
+    wheel_gear_ratio: float = 1.0
+
     # Approximate simulation settings, not measured hardware limits.
     timestep: float = 0.002
     gravity: float = 9.81
-    joint_damping: float = 0.02
+    joint_damping: float = 0.02        # [N m s/rad], assumed for every joint
+    # Output-side friction losses [N m]; zero means unknown/unmodeled, not frictionless hardware.
+    hip_roll_frictionloss: float = 0.0
+    hip_pitch_frictionloss: float = 0.0
+    knee_frictionloss: float = 0.0
+    wheel_frictionloss: float = 0.0
     sliding_friction: float = 0.8
     torsional_friction: float = 0.01
     rolling_friction: float = 0.001

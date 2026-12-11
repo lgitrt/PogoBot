@@ -3,11 +3,12 @@
 Concept model of a two-legged robot with a wheel on each leg. Each leg has hip roll,
 hip pitch, knee and wheel actuators.
 
-## MuJoCo starting pose
+## MuJoCo passive simulation
 
-This first version displays a **stationary pose**; it does not advance physics or control
-the robot. It is not a walking or balance simulation and cannot yet determine required
-peak, continuous or thermal motor torque.
+The robot starts from the specified pose with **zero commanded motor torque** and falls
+under gravity. The joints can backdrive in this approximate model. There is no walking
+or balance controller, and the simulation cannot yet determine required peak, continuous
+or thermal motor torque.
 
 From the repository root on Windows PowerShell with Python 3 installed:
 
@@ -29,8 +30,16 @@ python mujoco_sim/view_start.py
 ```
 
 The viewer requires a working graphical desktop/OpenGL. Drag to orbit and zoom; close
-the window to exit. Nothing moves because the viewer deliberately does not step the
-simulation. To check the model without opening a window:
+the window to exit. The simulation runs approximately in real time; if the computer
+falls behind, elapsed time beyond 0.1 s per viewer iteration is discarded, so it may
+run slowly. Restart the command to return to the specified starting pose. To inspect
+the initial pose without stepping:
+
+```bash
+python mujoco_sim/view_start.py --paused
+```
+
+To check the model without opening a window:
 
 ```bash
 python mujoco_sim/view_start.py --check
@@ -40,7 +49,8 @@ python -m unittest discover -s mujoco_sim -p "test_*.py" -v
 ## Model assumptions
 
 Edit `mujoco_sim/robot_parameters.py` to set the geometry, masses, starting height,
-joint ranges, friction and timestep. Values use SI units and joint ranges use radians.
+joint ranges, motor rotor inertias, internal gear ratios, friction and timestep. Values
+use SI units and joint ranges use radians.
 Restart the viewer after changes. Both legs update together, link masses scale with
 length, and the starting joint angles are calculated from the leg lengths and height.
 The height must be strictly between the difference and sum of the two leg lengths, and
@@ -63,11 +73,22 @@ The model is a **schematic**, not CAD or measured hardware. The default paramete
 | Total | 3.02 kg |
 
 Primitives, mass distribution, inertias, joint ranges, friction and placement are
-approximations; the hip motor shapes are not actual motor dimensions. Non-wheel
-geometries do not collide yet, so the model cannot simulate self-righting or body
-contact. Eight direct joint torque inputs are present, **without actuator torque,
-speed, voltage or thermal limits**. There is no battery/power model. Do not use this
-model to order motors or infer that the starting pose is dynamically stable.
+approximations; the hip motor shapes are not actual motor dimensions. Body, motors,
+links and wheels contact the floor, but self-collisions are disabled; the model cannot
+yet validate collisions or self-righting.
+
+Each joint has an additional output-side inertia (`armature`) equal to its motor-side
+rotor inertia times internal gear ratio squared. The RobStride inertias are estimates
+from the previous sizing model, **not manufacturer measurements**; the L-7015 value
+is taken from its datasheet. Motor housing shapes already contribute approximate
+rigid-body inertia, so their simplified mass distribution may overlap with rotor inertia.
+The shared viscous damping is assumed, and per-joint output-side friction loss defaults
+to zero because actual values are unknown. This is not a calibrated backdrivability
+model: gearbox friction, cogging and electrical braking are not characterized.
+
+Eight direct joint torque inputs are present, **without actuator torque, speed, voltage
+or thermal limits**. No controller is enabled and there is no battery/power model. Do
+not use the passive fall to select motors or predict actual falling behavior.
 
 Next steps are to replace assumptions with CAD and manufacturer data, add appropriate
 contacts and actuator characteristics, then implement and validate a controller and

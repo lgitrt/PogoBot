@@ -22,10 +22,12 @@ def build_model(params: RobotParameters) -> mujoco.MjModel:
             raise ValueError(f"{field.name} must be finite")
         elif field.name not in ("body_com_above_hip", "hip_pitch_motor_lateral_offset",
                                  "joint_damping", "sliding_friction", "torsional_friction",
-                                 "rolling_friction") and value <= 0:
+                                 "rolling_friction") and not field.name.endswith(
+                                     ("_rotor_inertia", "_frictionloss")) and value <= 0:
             raise ValueError(f"{field.name} must be positive")
-        elif field.name in ("hip_pitch_motor_lateral_offset", "joint_damping", "sliding_friction",
-                            "torsional_friction", "rolling_friction") and value < 0:
+        elif (field.name in ("hip_pitch_motor_lateral_offset", "joint_damping", "sliding_friction",
+                             "torsional_friction", "rolling_friction")
+              or field.name.endswith(("_rotor_inertia", "_frictionloss"))) and value < 0:
             raise ValueError(f"{field.name} must be non-negative")
 
     upper, lower, height = params.upper_leg_length, params.lower_leg_length, params.starting_hip_height
@@ -55,5 +57,8 @@ def build_model(params: RobotParameters) -> mujoco.MjModel:
         start_hip_pitch=hip,
         start_knee=knee,
     )
+    for joint in ("hip_roll", "hip_pitch", "knee", "wheel"):
+        values[f"{joint}_armature"] = (getattr(params, f"{joint}_rotor_inertia")
+                                        * getattr(params, f"{joint}_gear_ratio")**2)
     xml = Template(TEMPLATE_PATH.read_text(encoding="utf-8")).substitute(values)
     return mujoco.MjModel.from_xml_string(xml)
