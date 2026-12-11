@@ -1,10 +1,11 @@
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 import mujoco
 import numpy as np
 
-from view_start import advance_simulation, load_start
+from view_start import load_start, main
 from robot_parameters import RobotParameters
 
 
@@ -60,9 +61,8 @@ class StartingPoseTest(unittest.TestCase):
         model, data = load_start()
         initial_height = float(data.qpos[2])
         initial_knee = float(data.joint("left_knee").qpos[0])
-        accumulated = 0.0
-        for _ in range(100):
-            accumulated = advance_simulation(model, data, accumulated, 0.02, paused=False)
+        for _ in range(1000):
+            mujoco.mj_step(model, data)
         self.assertAlmostEqual(data.time, 2.0, delta=model.opt.timestep * 2)
         self.assertLess(float(data.qpos[2]), initial_height - 0.1)
         self.assertGreater(abs(float(data.joint("left_knee").qpos[0]) - initial_knee), 0.1)
@@ -76,7 +76,7 @@ class StartingPoseTest(unittest.TestCase):
         self.assertTrue(any(model.geom("left_knee_motor").id in pair
                             or model.geom("right_knee_motor").id in pair for pair in contacts))
 
-    def test_pause_and_per_joint_reflected_inertia(self):
+    def test_per_joint_reflected_inertia(self):
         params = replace(RobotParameters(), knee_rotor_inertia=0.0001, knee_gear_ratio=5,
                          knee_frictionloss=0.03)
         model, data = load_start(params)
@@ -85,10 +85,31 @@ class StartingPoseTest(unittest.TestCase):
             dof = joint.dofadr[0]
             self.assertAlmostEqual(model.dof_armature[dof], 0.0001 * 5**2)
             self.assertAlmostEqual(model.dof_frictionloss[dof], 0.03)
-        initial_qpos = data.qpos.copy()
-        self.assertEqual(advance_simulation(model, data, 0.0, 0.05, paused=True), 0.0)
-        self.assertEqual(data.time, 0.0)
-        np.testing.assert_array_equal(data.qpos, initial_qpos)
+
+    def test_native_reset_restores_configured_pose(self):
+        params = replace(RobotParameters(), upper_leg_length=0.16, lower_leg_length=0.14,
+                         starting_hip_height=0.24, track_width=0.2, wheel_radius=0.06)
+        model, data = load_start(params)
+        original_qpos = data.qpos.copy()
+        original_xpos = data.xpos.copy()
+        for _ in range(500):
+            mujoco.mj_step(model, data)
+        self.assertGreater(data.time, 0)
+        data.ctrl[:] = 1
+        mujoco.mj_resetData(model, data)
+        mujoco.mj_forward(model, data)
+        np.testing.assert_allclose(data.qpos, original_qpos, atol=1e-12)
+        np.testing.assert_allclose(data.xpos, original_xpos, atol=1e-12)
+        np.testing.assert_array_equal(data.qvel, 0)
+        np.testing.assert_array_equal(data.ctrl, 0)
+        self.assertEqual(data.time, 0)
+
+    def test_viewer_uses_native_managed_controls(self):
+        with patch("sys.argv", ["view_start.py"]), patch("mujoco.viewer.launch") as launch:
+            main()
+        model, data = launch.call_args.args
+        self.assertEqual(model.nu, 8)
+        self.assertEqual(data.time, 0)
 
 
 if __name__ == "__main__":

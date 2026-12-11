@@ -30,14 +30,11 @@ python mujoco_sim/view_start.py
 ```
 
 The viewer requires a working graphical desktop/OpenGL. Drag to orbit and zoom; close
-the window to exit. The simulation runs approximately in real time; if the computer
-falls behind, elapsed time beyond 0.1 s per viewer iteration is discarded, so it may
-run slowly. Restart the command to return to the specified starting pose. To inspect
-the initial pose without stepping:
-
-```bash
-python mujoco_sim/view_start.py --paused
-```
+the window to exit. Use the MuJoCo viewer's **pause/run** control (or Space) to pause
+and resume. Use its **Reset** control to return to the configured starting pose and
+clear velocity, controls and simulation time (or press Backspace). Pause before resetting
+to inspect the pose; otherwise the simulation immediately continues.
+The former `--paused` flag is no longer available; use the viewer controls instead.
 
 To check the model without opening a window:
 

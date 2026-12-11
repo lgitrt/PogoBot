@@ -24,14 +24,14 @@
         <joint name="left_hip_roll" type="hinge" axis="1 0 0" range="${hip_roll_range}" armature="${hip_roll_armature}" frictionloss="${hip_roll_frictionloss}"/>
         <geom name="left_roll_motor" class="ground_contact" type="sphere" size="${hip_motor_radius}"
               mass="${hip_roll_motor_mass}" rgba="0.75 0.45 0.15 1"/>
-        <body name="left_thigh">
-          <joint name="left_hip_pitch" type="hinge" axis="0 1 0" range="${hip_pitch_range}" armature="${hip_pitch_armature}" frictionloss="${hip_pitch_frictionloss}"/>
+        <body name="left_thigh" euler="0 ${start_hip_pitch} 0">
+          <joint name="left_hip_pitch" type="hinge" axis="0 1 0" ref="${start_hip_pitch}" range="${hip_pitch_range}" armature="${hip_pitch_armature}" frictionloss="${hip_pitch_frictionloss}"/>
           <geom name="left_pitch_motor" class="ground_contact" type="sphere" pos="0 ${hip_pitch_motor_lateral_offset} 0"
                 size="${hip_motor_radius}" mass="${hip_pitch_motor_mass}" rgba="0.75 0.45 0.15 1"/>
           <geom name="left_upper_link" class="ground_contact" type="capsule" fromto="0 0 0 0 0 ${negative_upper_length}"
                 size="${link_radius}" mass="${upper_link_mass}" rgba="0.65 0.68 0.72 1"/>
-          <body name="left_shank" pos="0 0 ${negative_upper_length}">
-            <joint name="left_knee" type="hinge" axis="0 1 0" range="${knee_range}" armature="${knee_armature}" frictionloss="${knee_frictionloss}"/>
+          <body name="left_shank" pos="0 0 ${negative_upper_length}" euler="0 ${start_knee} 0">
+            <joint name="left_knee" type="hinge" axis="0 1 0" ref="${start_knee}" range="${knee_range}" armature="${knee_armature}" frictionloss="${knee_frictionloss}"/>
             <geom name="left_knee_motor" class="ground_contact" type="sphere" size="${knee_motor_radius}"
                   mass="${knee_motor_mass}" rgba="0.85 0.65 0.2 1"/>
             <geom name="left_lower_link" class="ground_contact" type="capsule" fromto="0 0 0 0 0 ${negative_lower_length}"
@@ -50,14 +50,14 @@
         <joint name="right_hip_roll" type="hinge" axis="1 0 0" range="${hip_roll_range}" armature="${hip_roll_armature}" frictionloss="${hip_roll_frictionloss}"/>
         <geom name="right_roll_motor" class="ground_contact" type="sphere" size="${hip_motor_radius}"
               mass="${hip_roll_motor_mass}" rgba="0.75 0.45 0.15 1"/>
-        <body name="right_thigh">
-          <joint name="right_hip_pitch" type="hinge" axis="0 1 0" range="${hip_pitch_range}" armature="${hip_pitch_armature}" frictionloss="${hip_pitch_frictionloss}"/>
+        <body name="right_thigh" euler="0 ${start_hip_pitch} 0">
+          <joint name="right_hip_pitch" type="hinge" axis="0 1 0" ref="${start_hip_pitch}" range="${hip_pitch_range}" armature="${hip_pitch_armature}" frictionloss="${hip_pitch_frictionloss}"/>
           <geom name="right_pitch_motor" class="ground_contact" type="sphere" pos="0 ${negative_pitch_offset} 0"
                 size="${hip_motor_radius}" mass="${hip_pitch_motor_mass}" rgba="0.75 0.45 0.15 1"/>
           <geom name="right_upper_link" class="ground_contact" type="capsule" fromto="0 0 0 0 0 ${negative_upper_length}"
                 size="${link_radius}" mass="${upper_link_mass}" rgba="0.65 0.68 0.72 1"/>
-          <body name="right_shank" pos="0 0 ${negative_upper_length}">
-            <joint name="right_knee" type="hinge" axis="0 1 0" range="${knee_range}" armature="${knee_armature}" frictionloss="${knee_frictionloss}"/>
+          <body name="right_shank" pos="0 0 ${negative_upper_length}" euler="0 ${start_knee} 0">
+            <joint name="right_knee" type="hinge" axis="0 1 0" ref="${start_knee}" range="${knee_range}" armature="${knee_armature}" frictionloss="${knee_frictionloss}"/>
             <geom name="right_knee_motor" class="ground_contact" type="sphere" size="${knee_motor_radius}"
                   mass="${knee_motor_mass}" rgba="0.85 0.65 0.2 1"/>
             <geom name="right_lower_link" class="ground_contact" type="capsule" fromto="0 0 0 0 0 ${negative_lower_length}"
