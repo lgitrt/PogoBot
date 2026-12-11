@@ -1,16 +1,15 @@
 """View the initial MuJoCo pose without advancing the simulation."""
 import argparse
-from pathlib import Path
 import time
 
 import mujoco
 
+from build_model import build_model
+from robot_parameters import RobotParameters
 
-MODEL_PATH = Path(__file__).with_name("robot.xml")
 
-
-def load_start():
-    model = mujoco.MjModel.from_xml_path(str(MODEL_PATH))
+def load_start(params: RobotParameters | None = None):
+    model = build_model(params if params is not None else RobotParameters())
     data = mujoco.MjData(model)
     key = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_KEY, "start")
     if key < 0:

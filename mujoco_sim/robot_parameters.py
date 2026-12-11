@@ -1,0 +1,45 @@
+"""Editable parameters for the schematic robot. SI units unless otherwise noted."""
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class RobotParameters:
+    # Geometry: symmetric legs, distances in meters.
+    upper_leg_length: float = 0.15
+    lower_leg_length: float = 0.15
+    track_width: float = 0.15
+    wheel_radius: float = 0.05
+    wheel_width: float = 0.024
+    starting_hip_height: float = 0.27  # hip to wheel axle, not ground
+
+    # Body box dimensions are half-sizes; its center is also its assumed CoM.
+    body_half_length: float = 0.065
+    body_half_width: float = 0.055
+    body_half_height: float = 0.04
+    body_com_above_hip: float = 0.03
+    link_radius: float = 0.008
+    hip_motor_radius: float = 0.023
+    hip_pitch_motor_lateral_offset: float = 0.025
+    knee_motor_radius: float = 0.023
+    wheel_motor_radius: float = 0.0345
+    wheel_motor_width: float = 0.0339
+
+    # Masses in kg: body includes frame, battery and electronics, but not motors.
+    body_mass: float = 0.6
+    link_mass_per_meter: float = 0.25
+    wheel_mass: float = 0.1  # tire and rim, not motor
+    hip_roll_motor_mass: float = 0.242
+    hip_pitch_motor_mass: float = 0.242
+    knee_motor_mass: float = 0.191
+    wheel_motor_mass: float = 0.36
+
+    # Approximate simulation settings, not measured hardware limits.
+    timestep: float = 0.002
+    gravity: float = 9.81
+    joint_damping: float = 0.02
+    sliding_friction: float = 0.8
+    torsional_friction: float = 0.01
+    rolling_friction: float = 0.001
+    hip_roll_range: tuple[float, float] = (-0.8, 0.8)  # radians
+    hip_pitch_range: tuple[float, float] = (-2.0, 2.0)
+    knee_range: tuple[float, float] = (-2.6, 0.1)

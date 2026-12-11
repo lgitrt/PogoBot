@@ -9,6 +9,14 @@ This first version displays a **stationary pose**; it does not advance physics o
 the robot. It is not a walking or balance simulation and cannot yet determine required
 peak, continuous or thermal motor torque.
 
+From the repository root on Windows PowerShell with Python 3 installed:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python mujoco_sim\view_start.py
+```
+
 On Linux with a graphical desktop and Python 3:
 
 ```bash
@@ -31,8 +39,15 @@ python -m unittest discover -s mujoco_sim -p "test_*.py" -v
 
 ## Model assumptions
 
-The model is a **schematic**, not CAD or measured hardware. Its parameters are explicit
-in `mujoco_sim/robot.xml`:
+Edit `mujoco_sim/robot_parameters.py` to set the geometry, masses, starting height,
+joint ranges, friction and timestep. Values use SI units and joint ranges use radians.
+Restart the viewer after changes. Both legs update together, link masses scale with
+length, and the starting joint angles are calculated from the leg lengths and height.
+The height must be strictly between the difference and sum of the two leg lengths, and
+the resulting joint angles must fit the configured joint ranges. `robot.xml` is a
+template: load it through `view_start.py`, not directly in the MuJoCo viewer.
+
+The model is a **schematic**, not CAD or measured hardware. The default parameters are:
 
 | Parameter | Value |
 |---|---:|
