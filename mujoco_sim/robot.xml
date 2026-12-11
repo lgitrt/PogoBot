@@ -1,0 +1,90 @@
+<mujoco model="pogobot">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+  <statistic center="0 0 0.2" extent="0.65"/>
+  <visual>
+    <global azimuth="135" elevation="-20"/>
+    <headlight ambient="0.4 0.4 0.4" diffuse="0.7 0.7 0.7"/>
+  </visual>
+  <default>
+    <joint damping="0.02"/>
+    <geom friction="0.8 0.01 0.001" condim="3"/>
+    <default class="noncontact">
+      <geom contype="0" conaffinity="0"/>
+    </default>
+  </default>
+  <worldbody>
+    <light pos="0 0 2" dir="0 0 -1"/>
+    <geom name="ground" type="plane" size="2 2 0.1" rgba="0.35 0.4 0.35 1"/>
+    <body name="torso" pos="0 0 0.32">
+      <freejoint name="root"/>
+      <geom name="body_mass" class="noncontact" type="box" pos="0 0 0.03"
+            size="0.065 0.055 0.04" mass="0.6" rgba="0.2 0.35 0.6 1"/>
+      <body name="left_hip_roll" pos="0 0.075 0">
+        <joint name="left_hip_roll" type="hinge" axis="1 0 0" range="-0.8 0.8"/>
+        <geom name="left_roll_motor" class="noncontact" type="sphere" size="0.023"
+              mass="0.242" rgba="0.75 0.45 0.15 1"/>
+        <body name="left_thigh">
+          <joint name="left_hip_pitch" type="hinge" axis="0 1 0" range="-2 2"/>
+          <geom name="left_pitch_motor" class="noncontact" type="sphere" pos="0 0.025 0"
+                size="0.023" mass="0.242" rgba="0.75 0.45 0.15 1"/>
+          <geom name="left_upper_link" class="noncontact" type="capsule" fromto="0 0 0 0 0 -0.15"
+                size="0.008" mass="0.0375" rgba="0.65 0.68 0.72 1"/>
+          <body name="left_shank" pos="0 0 -0.15">
+            <joint name="left_knee" type="hinge" axis="0 1 0" range="-2.6 0.1"/>
+            <geom name="left_knee_motor" class="noncontact" type="sphere" size="0.023"
+                  mass="0.191" rgba="0.85 0.65 0.2 1"/>
+            <geom name="left_lower_link" class="noncontact" type="capsule" fromto="0 0 0 0 0 -0.15"
+                  size="0.008" mass="0.0375" rgba="0.65 0.68 0.72 1"/>
+            <body name="left_wheel" pos="0 0 -0.15">
+              <joint name="left_wheel" type="hinge" axis="0 1 0" limited="false"/>
+              <geom name="left_wheel_motor" class="noncontact" type="cylinder" euler="1.57079632679 0 0"
+                    size="0.0345 0.01695" mass="0.36" rgba="0.7 0.7 0.7 1"/>
+              <geom name="left_tire" type="cylinder" euler="1.57079632679 0 0"
+                    size="0.05 0.012" mass="0.1" rgba="0.08 0.08 0.08 1"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="right_hip_roll" pos="0 -0.075 0">
+        <joint name="right_hip_roll" type="hinge" axis="1 0 0" range="-0.8 0.8"/>
+        <geom name="right_roll_motor" class="noncontact" type="sphere" size="0.023"
+              mass="0.242" rgba="0.75 0.45 0.15 1"/>
+        <body name="right_thigh">
+          <joint name="right_hip_pitch" type="hinge" axis="0 1 0" range="-2 2"/>
+          <geom name="right_pitch_motor" class="noncontact" type="sphere" pos="0 -0.025 0"
+                size="0.023" mass="0.242" rgba="0.75 0.45 0.15 1"/>
+          <geom name="right_upper_link" class="noncontact" type="capsule" fromto="0 0 0 0 0 -0.15"
+                size="0.008" mass="0.0375" rgba="0.65 0.68 0.72 1"/>
+          <body name="right_shank" pos="0 0 -0.15">
+            <joint name="right_knee" type="hinge" axis="0 1 0" range="-2.6 0.1"/>
+            <geom name="right_knee_motor" class="noncontact" type="sphere" size="0.023"
+                  mass="0.191" rgba="0.85 0.65 0.2 1"/>
+            <geom name="right_lower_link" class="noncontact" type="capsule" fromto="0 0 0 0 0 -0.15"
+                  size="0.008" mass="0.0375" rgba="0.65 0.68 0.72 1"/>
+            <body name="right_wheel" pos="0 0 -0.15">
+              <joint name="right_wheel" type="hinge" axis="0 1 0" limited="false"/>
+              <geom name="right_wheel_motor" class="noncontact" type="cylinder" euler="1.57079632679 0 0"
+                    size="0.0345 0.01695" mass="0.36" rgba="0.7 0.7 0.7 1"/>
+              <geom name="right_tire" type="cylinder" euler="1.57079632679 0 0"
+                    size="0.05 0.012" mass="0.1" rgba="0.08 0.08 0.08 1"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="left_hip_roll" joint="left_hip_roll"/>
+    <motor name="left_hip_pitch" joint="left_hip_pitch"/>
+    <motor name="left_knee" joint="left_knee"/>
+    <motor name="left_wheel" joint="left_wheel"/>
+    <motor name="right_hip_roll" joint="right_hip_roll"/>
+    <motor name="right_hip_pitch" joint="right_hip_pitch"/>
+    <motor name="right_knee" joint="right_knee"/>
+    <motor name="right_wheel" joint="right_wheel"/>
+  </actuator>
+  <keyframe>
+    <key name="start" qpos="0 0 0.32  1 0 0 0  0 0.4510268118 -0.9020536236 0  0 0.4510268118 -0.9020536236 0"/>
+  </keyframe>
+</mujoco>
