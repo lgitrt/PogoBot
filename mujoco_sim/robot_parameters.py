@@ -65,3 +65,17 @@ class RobotParameters:
     hip_roll_range: tuple[float, float] = (-0.8, 0.8)  # radians
     hip_pitch_range: tuple[float, float] = (-2.0, 2.0)
     knee_range: tuple[float, float] = (-2.6, 0.1)
+
+
+@dataclass(frozen=True)
+class ScenarioParameters:
+    """Targets for the experimental, torque-limited scenario controller."""
+
+    driving_speed: float = 1.0             # [m/s], also used for crouched driving
+    turning_radius: float = 1.0            # [m], left turn
+    crouching_hip_height: float = 0.18     # [m] nominal hip-to-wheel-axle height
+    walking_speeds: tuple[float, float] = (0.1, 0.2)  # [m/s]
+    walking_swing_clearance: float = 0.05  # [m] tire bottom above flat ground
+    jump_wheel_clearance: float = 0.10      # [m] both tire bottoms, simultaneously
+    scenario_duration: float = 8.0         # [s]
+    walking_period: float = 1.0            # [s] full alternating-leg cycle

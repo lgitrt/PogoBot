@@ -7,8 +7,8 @@ hip pitch, knee and wheel actuators.
 
 The robot starts from the specified pose with **zero commanded motor torque** and falls
 under gravity. The joints can backdrive in this approximate model. There is no walking
-or balance controller, and the simulation cannot yet determine required peak, continuous
-or thermal motor torque.
+or balance controller in the passive viewer. Experimental task controllers are available
+separately, but cannot yet establish reliable continuous or thermal motor requirements.
 
 From the repository root on Windows PowerShell with Python 3 installed:
 
@@ -42,6 +42,77 @@ To check the model without opening a window:
 python mujoco_sim/view_start.py --check
 python -m unittest discover -s mujoco_sim -p "test_*.py" -v
 ```
+
+## Experimental task scenarios
+
+The scenario runner attempts the requested movements with a simple, torque-limited
+controller. It uses perfect simulator state, including the true center of mass, at every
+physics step; it is not a trained or hardware-ready controller. Run from the repository root:
+
+```bash
+python mujoco_sim/scenarios.py all
+python mujoco_sim/scenarios.py jump --view
+python mujoco_sim/scenarios.py crouch --csv crouch.csv
+```
+
+On Windows, use `python mujoco_sim\scenarios.py all` (and the same options). The
+`--view` option replays one **already simulated** trial, rather than running physics in
+the viewer. Space pauses/resumes playback and Backspace restarts it. Close the window
+to exit. The existing passive viewer and its controls are unchanged.
+
+Edit `ScenarioParameters` in `mujoco_sim/robot_parameters.py` for targets and duration:
+
+| Scenario | Default target |
+|---|---|
+| `turn` | 1 m/s while turning left with 1 m radius |
+| `crouch` | drive straight at 1 m/s, hip-to-axle height 0.18 m |
+| `walk_slow`, `walk_fast` | 0.1 and 0.2 m/s, respectively; each swing wheel clears the floor by 0.05 m |
+| `jump` | both wheels simultaneously 0.10 m above the floor during flight, after retracting the legs |
+| `stand` | recover from rest lying on one side |
+
+These are attempts, not guaranteed abilities. Walking uses powered wheels for balance
+and propulsion as well as alternating legs; the 5 cm target is **swing clearance on flat
+ground**, not a 5 cm obstacle. The side-lying recovery is only one possible fallen pose.
+Driving from a crouch at 1 m/s is an additional test assumption.
+
+The pass checks are deliberately explicit:
+
+- Turning requires both wheels grounded, body within 15° of upright, forward speed
+  within 10% of target, radius within 15%, and lateral speed below 10% of the target
+  speed, continuously for 1 second. Radius is estimated from forward speed / yaw rate.
+- Crouched driving additionally requires hip height within 2 cm of target for 1 second.
+- Walking requires 1 second at speed within 20% and upright, plus each wheel reaching
+  its clearance target while the other supports the robot and speed is in range.
+- Jumping requires both wheels airborne above the target with the body within 15° of
+  upright, and both knees bent at least 0.1 rad more than at takeoff. The robot must
+  subsequently settle on both wheels for 0.5 seconds, with low velocity and without
+  other parts touching the floor after reaching the target.
+- Standing requires both wheels grounded, the body within 15° of upright and near the
+  starting hip height, with low velocity, for 1 second.
+
+The printed table reports per-actuator peak **delivered** torque and its simultaneous
+speed, RMS torque over the entire trial, peak speed and its simultaneous torque, peak
+requested torque and the fraction of samples where the requested torque was limited.
+The optional CSV contains the time history, contacts, pose, requested and delivered
+torques and speeds. RMS over an eight-second trial, including any fall or rest, is
+**not** a ten-minute continuous rating or a thermal prediction.
+
+For sensitivity checks, override assumptions without editing files:
+
+```bash
+python mujoco_sim/scenarios.py jump --body-mass 0.8 --voltage 20 --friction 0.6 --timestep 0.001
+```
+
+These options change body/battery/electronics mass in kg, the fixed ideal supply in
+volts, sliding friction and timestep in seconds. Use plausible ranges; no automatic
+calibration or uncertainty distribution is implied.
+
+An unsuccessful trial may indicate an inadequate controller rather than inadequate
+motors. A successful trial only passes these numerical checks for this approximate model;
+it does not establish hardware feasibility. Battery sag/current, motor temperature,
+continuous duty, regenerative limits, realistic sensor and communication delays, and
+calibrated tire and gearbox behavior remain unmodeled. The approximate motor curves and
+mass distribution described below are especially important for interpreting results.
 
 ## Model assumptions
 
@@ -92,6 +163,8 @@ rigid-body inertia, so their simplified mass distribution may overlap with rotor
 The shared viscous damping is assumed, and per-joint output-side friction loss defaults
 to zero because actual values are unknown. This is not a calibrated backdrivability
 model: gearbox friction, cogging and electrical braking are not characterized.
+Contact uses six-dimensional friction so sliding, torsional and rolling coefficients
+are active; the default coefficients are assumptions, not measured tire data.
 
 ### Motor supply and torque limits
 
@@ -113,7 +186,7 @@ battery model. **A fully charged 6S LiPo reaches 25.2 V, exceeding the L-7015
 driver's 24 V maximum. Do not connect it directly.** The simulation does not assess
 full-charge voltage, sag, current, regeneration, electrical losses, temperature, or
 continuous torque/duty cycles. Peak torque may not be sustainable. No controller is
-enabled. Do not use the passive fall or these estimates alone to select motors.
+enabled in the passive viewer. Do not use the passive fall or these estimates alone to select motors.
 
 Torque limits use MuJoCo's process-global Python actuator-gain callback. The program
 refuses to replace a different installed gain callback. The viewer holds
@@ -122,6 +195,5 @@ unregisters this callback. Headless programs must hold the same lock while stepp
 if another thread may build a model. The curves are in `mujoco_sim/motor_limits.py`;
 the actuator/motor mapping is fixed in the model builder.
 
-Next steps are to replace assumptions with CAD and manufacturer data, add appropriate
-contacts and actuator characteristics, then implement and validate a controller and
-torque logging for standing and subsequent tasks.
+Next steps are to improve the controllers, replace assumptions with CAD and manufacturer
+data, and validate contact, motor, battery and thermal behavior.
