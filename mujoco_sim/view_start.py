@@ -4,6 +4,7 @@ import argparse
 import mujoco
 
 from build_model import build_model
+from motor_limits import MOTOR_CALLBACK_LOCK
 from robot_parameters import RobotParameters
 
 
@@ -22,16 +23,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="load and inspect the pose without a graphical viewer")
     args = parser.parse_args()
-    model, data = load_start()
-    print(f"Starting pose: {model.nu} actuators, {sum(model.body_mass):.3f} kg modeled mass.")
-    print("Passive motors (zero commanded torque); no controller or validated motor/thermal limits.")
-    if args.check:
-        return
+    with MOTOR_CALLBACK_LOCK:
+        model, data = load_start()
+        print(f"Starting pose: {model.nu} actuators, {sum(model.body_mass):.3f} kg modeled mass.")
+        print(f"Fixed ideal motor supply: {model.actuator_user[0, 1]:g} V. "
+              "A full 6S LiPo reaches 25.2 V, above the L-7015's 24 V maximum.")
+        print("Passive motors (zero commanded torque); torque-speed limits are approximate, thermal limits unmodeled.")
+        if args.check:
+            return
 
-    import mujoco.viewer
+        import mujoco.viewer
 
-    print("Use the viewer's pause/run and reset controls to operate the simulation.")
-    mujoco.viewer.launch(model, data)
+        print("Use the viewer's pause/run and reset controls to operate the simulation.")
+        mujoco.viewer.launch(model, data)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 import unittest
 from dataclasses import replace
+import math
 from unittest.mock import patch
 
 import mujoco
@@ -7,6 +8,7 @@ import numpy as np
 
 from view_start import load_start, main
 from robot_parameters import RobotParameters
+from motor_limits import EDULITE, RS05, L7015, motor_gain, motoring_torque_limit
 
 
 class StartingPoseTest(unittest.TestCase):
@@ -14,7 +16,7 @@ class StartingPoseTest(unittest.TestCase):
         model, data = load_start()
         self.assertEqual(model.nu, 8)
         self.assertEqual(model.nq, 15)
-        self.assertAlmostEqual(float(sum(model.body_mass)), 3.02, places=6)
+        self.assertAlmostEqual(float(sum(model.body_mass)), 2.8513759589, places=8)
         for side, y in (("left", 0.075), ("right", -0.075)):
             body_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, f"{side}_wheel")
             self.assertGreaterEqual(body_id, 0)
@@ -29,10 +31,13 @@ class StartingPoseTest(unittest.TestCase):
                          starting_hip_height=0.24, track_width=0.2, wheel_radius=0.06,
                          body_mass=0.8, hip_roll_motor_mass=0.3, sliding_friction=0.6)
         model, data = load_start(params)
+        inner = params.link_radius - params.link_wall_thickness
+        link_mass_per_meter = (params.link_material_density * math.pi *
+                               (params.link_radius**2 - (1 - params.link_infill_fraction) * inner**2))
         expected_mass = (params.body_mass + 2 * (
             params.hip_roll_motor_mass + params.hip_pitch_motor_mass + params.knee_motor_mass
             + params.wheel_motor_mass + params.wheel_mass
-            + params.link_mass_per_meter * (params.upper_leg_length + params.lower_leg_length)))
+            + link_mass_per_meter * (params.upper_leg_length + params.lower_leg_length)))
         self.assertAlmostEqual(float(sum(model.body_mass)), expected_mass)
         for side, sign in (("left", 1), ("right", -1)):
             body_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, f"{side}_wheel")
@@ -53,6 +58,11 @@ class StartingPoseTest(unittest.TestCase):
             ({"knee_rotor_inertia": -1e-5}, "knee_rotor_inertia"),
             ({"knee_gear_ratio": 0.0}, "knee_gear_ratio"),
             ({"wheel_frictionloss": -0.1}, "wheel_frictionloss"),
+            ({"link_infill_fraction": 1.1}, "link_infill_fraction"),
+            ({"link_wall_thickness": 0.02}, "link_wall_thickness"),
+            ({"link_infill_fraction": 0.0, "link_wall_thickness": 0.0}, "printed link"),
+            ({"supply_voltage": 25.2}, "supply_voltage"),
+            ({"supply_voltage": 14.0}, "supply_voltage"),
         ):
             with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, message):
                 load_start(replace(params, **changes))
@@ -103,6 +113,90 @@ class StartingPoseTest(unittest.TestCase):
         np.testing.assert_array_equal(data.qvel, 0)
         np.testing.assert_array_equal(data.ctrl, 0)
         self.assertEqual(data.time, 0)
+
+    def test_motor_cylinders_are_aligned_with_the_joint_axes(self):
+        model, data = load_start()
+        for side in ("left", "right"):
+            for joint, geom, radius, length in (
+                ("hip_roll", "roll_motor", 0.023, 0.044),
+                ("hip_pitch", "pitch_motor", 0.023, 0.044),
+                ("knee", "knee_motor", 0.023, 0.044),
+                ("wheel", "wheel_motor", 0.0345, 0.0339),
+            ):
+                with self.subTest(side=side, joint=joint):
+                    geom_id = model.geom(f"{side}_{geom}").id
+                    joint_id = model.joint(f"{side}_{joint}").id
+                    self.assertEqual(model.geom_type[geom_id], mujoco.mjtGeom.mjGEOM_CYLINDER)
+                    np.testing.assert_allclose(model.geom_size[geom_id, :2], [radius, length / 2])
+                    cylinder_axis = data.geom_xmat[geom_id].reshape(3, 3)[:, 2]
+                    self.assertAlmostEqual(abs(float(cylinder_axis @ data.xaxis[joint_id])), 1.0, places=8)
+
+    def test_voltage_speed_limits_apply_to_actuator_forces(self):
+        model, data = load_start()
+        rpm_to_rad_s = 2 * math.pi / 60
+        for joint, motor in (("hip_roll", EDULITE), ("hip_pitch", RS05),
+                             ("knee", RS05), ("wheel", L7015)):
+            actuator_id = model.actuator(f"left_{joint}").id
+            dof = model.joint(f"left_{joint}").dofadr[0]
+            for rpm, command in ((0, 100), (100, 100), (-100, -100),
+                                 (1000, 100), (-1000, -100), (1000, -100), (-1000, 100)):
+                with self.subTest(joint=joint, rpm=rpm, command=command):
+                    mujoco.mj_resetData(model, data)
+                    data.ctrl[actuator_id] = command
+                    data.qvel[dof] = rpm * rpm_to_rad_s
+                    mujoco.mj_forward(model, data)
+                    limit = (motor.peak_torque if rpm * command < 0
+                             else motoring_torque_limit(motor, 22.2, rpm * rpm_to_rad_s))
+                    self.assertAlmostEqual(data.actuator_force[actuator_id], math.copysign(limit, command))
+            mujoco.mj_resetData(model, data)
+            data.ctrl[actuator_id] = 0.1
+            mujoco.mj_forward(model, data)
+            self.assertAlmostEqual(data.actuator_force[actuator_id], 0.1)
+
+        model_18, data_18 = load_start(replace(RobotParameters(), supply_voltage=18.0))
+        for m, d in ((model, data), (model_18, data_18)):
+            m_id = m.actuator("left_knee").id
+            dof = m.joint("left_knee").dofadr[0]
+            d.qvel[:] = 0
+            d.ctrl[:] = 0
+            d.qvel[dof] = 150 * rpm_to_rad_s
+            d.ctrl[m_id] = 5.5
+            mujoco.mj_forward(m, d)
+        self.assertGreater(data.actuator_force[model.actuator("left_knee").id],
+                           data_18.actuator_force[model_18.actuator("left_knee").id])
+
+    def test_selected_speed_curve_points_and_braking(self):
+        model, data = load_start()
+        rpm_to_rad_s = 2 * math.pi / 60
+        knee = model.actuator("left_knee").id
+        knee_dof = model.joint("left_knee").dofadr[0]
+        data.ctrl[knee] = 9.0
+        data.qvel[knee_dof] = 300 * 22.2 / 48 * rpm_to_rad_s
+        mujoco.mj_forward(model, data)
+        self.assertAlmostEqual(data.actuator_force[knee], 3.7)
+        data.qvel[knee_dof] = -1000 * rpm_to_rad_s
+        mujoco.mj_forward(model, data)
+        self.assertAlmostEqual(data.actuator_force[knee], 5.5)
+
+        wheel = model.actuator("left_wheel").id
+        wheel_dof = model.joint("left_wheel").dofadr[0]
+        data.ctrl[:] = 0
+        data.qvel[:] = 0
+        data.ctrl[wheel] = 3.8
+        data.qvel[wheel_dof] = (805 * 22.2 / 24 - 225) * rpm_to_rad_s
+        mujoco.mj_forward(model, data)
+        self.assertAlmostEqual(data.actuator_force[wheel], 1.0)
+
+    def test_refuses_to_override_external_gain_callback(self):
+        def other_callback(model, data, actuator):
+            return 1.0
+        mujoco.set_mjcb_act_gain(other_callback)
+        try:
+            with self.assertRaisesRegex(RuntimeError, "another MuJoCo actuator-gain callback"):
+                load_start()
+            self.assertIs(mujoco.get_mjcb_act_gain(), other_callback)
+        finally:
+            mujoco.set_mjcb_act_gain(motor_gain)
 
     def test_viewer_uses_native_managed_controls(self):
         with patch("sys.argv", ["view_start.py"]), patch("mujoco.viewer.launch") as launch:

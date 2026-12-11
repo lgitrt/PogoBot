@@ -18,18 +18,22 @@ class RobotParameters:
     body_half_height: float = 0.04
     body_com_above_hip: float = 0.03
     link_radius: float = 0.008
+    link_wall_thickness: float = 0.0012    # [m] assumed printed perimeter thickness
+    link_infill_fraction: float = 0.40     # fraction of the inner cross-section
+    link_material_density: float = 1220.0  # [kg/m^3] Bambu Studio PLA-CF profile
     hip_motor_radius: float = 0.023
+    hip_motor_length: float = 0.044
     hip_pitch_motor_lateral_offset: float = 0.025
     knee_motor_radius: float = 0.023
+    knee_motor_length: float = 0.044
     wheel_motor_radius: float = 0.0345
     wheel_motor_width: float = 0.0339
 
     # Masses in kg: body includes frame, battery and electronics, but not motors.
     body_mass: float = 0.6
-    link_mass_per_meter: float = 0.25
     wheel_mass: float = 0.1  # tire and rim, not motor
     hip_roll_motor_mass: float = 0.242
-    hip_pitch_motor_mass: float = 0.242
+    hip_pitch_motor_mass: float = 0.191
     knee_motor_mass: float = 0.191
     wheel_motor_mass: float = 0.36
 
@@ -37,12 +41,14 @@ class RobotParameters:
     # RobStride values are estimates, not published measurements; L-7015 value is from its datasheet.
     hip_roll_rotor_inertia: float = 2.6641057505e-5   # EduLite
     hip_roll_gear_ratio: float = 9.0
-    hip_pitch_rotor_inertia: float = 2.6641057505e-5  # EduLite
-    hip_pitch_gear_ratio: float = 9.0
+    hip_pitch_rotor_inertia: float = 1.7957593185e-5  # RS05
+    hip_pitch_gear_ratio: float = 7.75
     knee_rotor_inertia: float = 1.7957593185e-5       # RS05
     knee_gear_ratio: float = 7.75
     wheel_rotor_inertia: float = 9.33e-5             # L-7015, direct drive
     wheel_gear_ratio: float = 1.0
+
+    supply_voltage: float = 22.2  # [V] fixed ideal supply, NOT a modeled 6S battery
 
     # Approximate simulation settings, not measured hardware limits.
     timestep: float = 0.002
