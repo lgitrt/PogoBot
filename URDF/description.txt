@@ -1,0 +1,88 @@
+Total weight: 2770+415+50+50+5.62+5.62
+
+rotation axis: always x axis
+
+Parts: 
+-- wheel assembly without rotor inertia and gearbox: coordinate system: at joint from motor connector to wheel
+	- Coordinate system: x+ = towards robot starting from connector
+			     y+ = not relevant
+			     z+ = not relevant
+	- mass = 63.157 g
+	- COM x = 0.912 mm 
+	- COM y = 0
+	- COM z = 0
+	- Ixx = 41362.356 g mm^2
+	- Ixy = 0
+	- Ixz = 0
+	- Iyy = 26654.668 g mm^2
+	- Iyz = 0
+	- Izz = 26654.679 g mm^2
+
+-- shin assembly without motor (add motor later): coordinate system: at knee where knee motor connects to shin
+	- Coordinate system: x+ = away from robot starting from connector
+			     y+ = vertical to shin direction
+			     z+ = along shin
+	- motor mounting point = z:150mm along shin, y: 0, x: 8mm (backside of motor is mounted on inside of shin. Means: knee motor and wheel motor face opposite directions but are on the same side of the shin)
+	- mass = 66.923 g
+	- COM x = 10.192 mm 
+	- COM y = 0
+	- COM z = 48.14
+	- Ixx = 244198.633 g mm^2
+	- Ixy = 0.04 g mm^2
+	- Ixz = -5909.379 g mm^2
+	- Iyy = 236980.613 g mm^2
+	- Iyz = 0.688 g mm^2
+	- Izz = 10109.652 g mm^2
+
+-- thigh assembly without motor (add motor later): coordinate system: at hip where hip pitch motor connects to thigh
+	- Coordinate system: x+ = away from robot starting from connector
+			     y+ = vertical to thigh direction
+			     z+ = along thigh
+	- knee connection point: x +6mm, y +0mm, z + 150mm
+	- motor is mounted facing away from robot. 150mm in z from center of coordinate system
+	- mass = 82.474 g
+	- COM x = -2.058 mm 
+	- COM y = 0
+	- COM z = 81.142
+	- Ixx = 339258.851 g mm^2
+	- Ixy = 0.01 g mm^2
+	- Ixz = 46731.326 g mm^2
+	- Iyy = 359227.016 g mm^2
+	- Iyz = -0.056 g mm^2
+	- Izz = 45938.1 g mm^2
+
+-- hip pitch assembly without motor (add motor later): coordinate system: at hip roll motor connector 
+	- Coordinate system: x+ = in robot direction starting from the connector
+			     y+ = vertical to hip pitch joint
+			     z+ = towards robot
+	- hip pitch connection point: x +43mm, y +0mm, z + 28mm
+	- motor is mounted facing away from robot
+	- mass = 44.785 g
+	- COM x = 20.175 mm 
+	- COM y = 0
+	- COM z = 4.803
+	- Ixx = 18409.681 g mm^2
+	- Ixy = -0.151 g mm^2
+	- Ixz = -1782.548 g mm^2
+	- Iyy = 27791.058 g mm^2
+	- Iyz = -0.536 g mm^2
+	- Izz = 20223.081 g mm^2
+
+-- main body: (also hold the hip roll motor)
+	- Coordinate system: x+ = in walking direction, starting from chassy back
+			     y+ = starting from chassy top, upwards in opposite of gravity
+			     z+ = toward right leg, starting from chassy back
+	- hip roll mounting point: right leg: z = +79.925mm, x = 0, y = +23mm, left leg:  z = -79.925mm, x = 0, y = +23mm
+	- mass = 0.834 g
+	- COM x = 42.483 mm 
+	- COM y = 2.64 mm
+	- COM z = 0 mm
+	- Ixx = 1436996 g mm^2
+	- Ixy = -36674 g mm^2
+	- Ixz = -2509 g mm^2
+	- Iyy = 1715190 g mm^2
+	- Iyz = 2703.38 g mm^2
+	- Izz = 1659832.73 g mm^2
+
+
+Total mass: 3.218 KG with motors, real robot is more like 3.3kg, witch cables and so on
